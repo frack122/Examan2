@@ -1,0 +1,309 @@
+fetch en react 
+/*const API_URL = 'https://set.world/api/roll/character';
+const DEFAULT_IMAGE = 'https://upload.wikimedia.org/wikipedia/commons/6/65/No-Image-Placeholder.svg';
+
+const Home = () => {
+  const [isLoading, setLoading] = useState(true);
+  const [characters, setCharacters] = useState([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [isEnabled, setIsEnabled] = useState(false);
+  const [selectedCharacter, setSelectedCharacter] = useState(null);
+  
+
+  const toggleSwitch = () => setIsEnabled(prev => !prev);
+
+  const getCharacters = async () => {
+    try {
+      const response = await fetch(API_URL);
+      const json = await response.json();
+      setCharacters(json);
+    } catch (error) {
+      console.error('Error fetching characters:', error);
+      Alert.alert('Error', 'No se pudieron cargar los personajes. Inténtalo de nuevo.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    getCharacters();
+  }, []);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    getCharacters();
+  }, []);
+
+  const renderCharacterItem = ({ item }) => (
+    <View style={styles.card}>
+      <Image
+        source={{ uri: item.picture || DEFAULT_IMAGE }}
+        style={styles.avatar}
+      />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.name}>{item.name}</Text>
+        <Text style={styles.info}>Raza: <Text style={styles.infoValue}>{item.race || 'Desconocida'}</Text></Text>
+        <Text style={styles.info}>Género: <Text style={styles.infoValue}>{item.gender || 'Desconocido'}</Text></Text>
+        <Text style={styles.info}>Juego: <Text style={styles.infoValue}>{item.origin || 'Desconocido'}</Text></Text>
+        <Pressable
+          style={styles.detailsButton}
+          onPress={() => {
+            setSelectedCharacter(item);
+            setModalVisible(true);
+          }}>
+          <Text style={styles.detailsButtonText}>Ver Detalles</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Switch para mostrar detalles adicionales */}
+      <View style={styles.switchContainer}>
+        <Text style={styles.switchLabel}>Mostrar detalles adicionales:</Text>
+        <Switch
+          trackColor={{ false: '#767577', true: '#81b0ff' }}
+          thumbColor={isEnabled ? '#f5dd4b' : '#f4f3f4'}
+          ios_backgroundColor="#3e3e3e"
+          onValueChange={toggleSwitch}
+          value={isEnabled}
+        />
+      </View>
+
+      {isLoading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#007bff" />
+          <Text style={styles.loadingText}>Cargando personajes...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={characters}
+          keyExtractor={item => item.id?.toString() || item.name}
+          renderItem={renderCharacterItem}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+          ListEmptyComponent={() => (
+            <View style={styles.emptyListContainer}>
+              <Text style={styles.emptyListText}>No hay personajes disponibles.</Text>
+            </View>
+          )}
+          contentContainerStyle={styles.flatListContent}
+        />
+      )}
+
+      {/* Modal de detalles */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={modalVisible}
+        onRequestClose={() => {
+          setModalVisible(false);
+          setSelectedCharacter(null);
+        }}>
+        <View style={styles.centeredView}>
+          <View style={styles.modalView}>
+            {selectedCharacter && (
+              <ScrollView contentContainerStyle={{ alignItems: 'center' }}>
+                <Image
+                  source={{ uri: selectedCharacter.picture || DEFAULT_IMAGE }}
+                  style={styles.modalAvatar}
+                />
+                <Text style={styles.modalTitle}>{selectedCharacter.name}</Text>
+                <Text style={styles.modalText}>Raza: {selectedCharacter.race || 'Desconocida'}</Text>
+                <Text style={styles.modalText}>Género: {selectedCharacter.gender || 'Desconocido'}</Text>
+                <Text style={styles.modalText}>Juego: {selectedCharacter.origin || 'Desconocido'}</Text>
+                {isEnabled && (
+                  <>
+                    <Text style={styles.modalText}>Descripción: {selectedCharacter.description || 'No disponible.'}</Text>
+                    {selectedCharacter.job && <Text style={styles.modalText}>Trabajo: {selectedCharacter.job}</Text>}
+                    {selectedCharacter.affiliation && <Text style={styles.modalText}>Afiliación: {selectedCharacter.affiliation}</Text>}
+                  </>
+                )}
+              </ScrollView>
+            )}
+            <Pressable
+              style={[styles.button, styles.buttonClose]}
+              onPress={() => {
+                setModalVisible(false);
+                setSelectedCharacter(null);
+              }}>
+              <Text style={styles.textStyle}>Cerrar</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#e3f2fd',
+    paddingHorizontal: 10,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#555',
+  },
+  flatListContent: {
+    paddingBottom: 20,
+    paddingTop: 10,
+  },
+  card: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    marginVertical: 8,
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  avatar: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    marginRight: 16,
+    backgroundColor: '#cfd8dc',
+  },
+  name: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1976d2',
+    marginBottom: 2,
+  },
+  info: {
+    fontSize: 14,
+    color: '#555',
+  },
+  infoValue: {
+    color: '#1976d2',
+    fontWeight: 'bold',
+  },
+  detailsButton: {
+    marginTop: 8,
+    backgroundColor: '#1976d2',
+    paddingVertical: 6,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  detailsButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  emptyListContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 50,
+  },
+  emptyListText: {
+    fontSize: 16,
+    color: '#888',
+  },
+  centeredView: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  modalView: {
+    margin: 20,
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+    width: '90%',
+    maxHeight: '80%',
+  },
+  modalAvatar: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    marginBottom: 12,
+    backgroundColor: '#cfd8dc',
+  },
+  modalTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#1976d2',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  modalText: {
+    fontSize: 16,
+    color: '#333',
+    marginBottom: 4,
+    textAlign: 'center',
+  },
+  button: {
+    borderRadius: 10,
+    padding: 10,
+    elevation: 2,
+    marginTop: 10,
+    width: 120,
+    alignItems: 'center',
+  },
+  buttonClose: {
+    backgroundColor: '#1976d2',
+  },
+  textStyle: {
+    color: 'white',
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  switchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#fff',
+    padding: 15,
+    borderRadius: 12,
+    marginVertical: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  switchLabel: {
+    fontSize: 16,
+    color: '#1976d2',
+    fontWeight: 'bold',
+  },
+});
+
+
+            {/* <TouchableHighlight
+                    underlayColor={"#09f"}
+                    onPress={()=>alert('Bienvenido')}
+                    style={{
+                    width:150,
+                    height:150,
+                    backgroundColor:'#fff',
+                    borderRadius:5,
+                    justifyContent:'center',
+                    alignItems:'center'
+                }}><Text>Enviar ....</Text>
+            </TouchableHighlight>*/}
